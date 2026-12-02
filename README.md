@@ -44,8 +44,29 @@ Wipe the DB: `docker compose down -v`.
 | `GET`    | `/api/health`                     | 200 `{ status, db }` (checks the DB)                              |
 
 Swagger UI at `/docs` (OpenAPI JSON at `/openapi.json`). JSON is camelCase (Pydantic alias
-generator). Validation errors are mapped to 400 (FastAPI's default is 422) to keep one error
-contract: 400 invalid input, 404 missing, 422 domain rule.
+generator).
+
+Errors follow [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`):
+
+```json
+{
+  "type": "about:blank",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "Task 7f… not found",
+  "instance": "/api/v1/tasks/7f…",
+  "requestId": "3c9e…"
+}
+```
+
+Validation errors are 400 (FastAPI's default is 422) with `errors: ["field: message", …]`, so the
+contract is 400 invalid input, 404 missing, 422 domain rule. Unknown errors return a generic 500
+and are logged; internals never reach the client.
+
+**Logging**: structured logs with structlog, one line per request (method, path, status,
+duration). Every request gets an id (`X-Request-Id`, taken from the caller or generated) that is
+echoed in the response, bound to every log line and included in error bodies. `LOG_FORMAT=json` for
+production, `console` for development.
 
 ## Architecture
 
@@ -56,8 +77,9 @@ src/app/
 ├── domain/          task.py (frozen dataclass + rules + errors), ports.py (Protocols)
 ├── application/     use_cases.py: one class per action, depends only on ports
 ├── infrastructure/  db.py (engine, session, ORM model), adapters.py (repository, clock, ids)
-├── presentation/    schemas.py (Pydantic contract), routes.py (HTTP → use cases)
+├── presentation/    schemas.py (contract), routes.py (HTTP → use cases), errors.py (RFC 9457)
 ├── config.py        pydantic-settings (fail fast; accepts postgres:// URLs)
+├── logging.py       structlog setup + request-id middleware
 └── main.py          create_app(): composition root and error mapping
 migrations/          Alembic (async), reads the same Settings as the app
 ```
@@ -113,6 +135,8 @@ migrations/          Alembic (async), reads the same Settings as the app
 | -------------- | ---------------------------------------------------- | ------------------------------------ |
 | `DATABASE_URL` | `postgresql+asyncpg://app:app@localhost:5432/app`    | Required; `postgres://` also accepted |
 | `CORS_ORIGIN`  | `http://localhost:4200`                              |                                      |
+| `LOG_LEVEL`    | `info`                                               | `debug`, `warning`…                   |
+| `LOG_FORMAT`   | `json`                                               | `console` in development             |
 | `APP_VERSION`  | `1.2.0`                                              | Shown in OpenAPI                     |
 | `POSTGRES_*`   | `POSTGRES_USER=app`                                  | Used by docker compose               |
 
