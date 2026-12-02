@@ -99,6 +99,14 @@ migrations/          Alembic (async), reads the same Settings as the app
 - **Deployment**: Docker image (multi-stage with uv, non-root, healthcheck). Target platform: Vercel
   (not configured yet).
 
+## Contributing
+
+- Install the Git hooks once: `uv run pre-commit install`. **pre-commit** runs Ruff (lint + format)
+  and hygiene checks (whitespace, YAML/TOML, large files, private keys); **commit-msg** enforces
+  [Conventional Commits](https://www.conventionalcommits.org).
+- `main` is protected: changes go through a PR with green CI (quality, Docker build and commitlint).
+- Dependabot opens weekly grouped updates for uv, GitHub Actions and Docker.
+
 ## Configuration
 
 | Variable       | Example                                              | Notes                                |
