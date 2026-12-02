@@ -28,7 +28,7 @@ def database_url() -> Iterator[str]:
 
 @pytest.fixture(scope="session")
 async def client(database_url: str) -> AsyncIterator[AsyncClient]:
-    app = create_app(Settings(database_url=database_url))
+    app = create_app(Settings(database_url=database_url, log_level="warning"))
     async with (
         app.router.lifespan_context(app),
         AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http,
@@ -73,6 +73,27 @@ async def test_invalid_input_returns_400(
 
 async def test_whitespace_title_is_a_domain_error_422(client: AsyncClient) -> None:
     assert (await client.post("/api/v1/tasks", json={"title": "   "})).status_code == 422
+
+
+async def test_errors_are_problem_details_with_request_id(client: AsyncClient) -> None:
+    missing = "00000000-0000-4000-8000-000000000000"
+    res = await client.get(f"/api/v1/tasks/{missing}", headers={"X-Request-Id": "req-123"})
+    assert res.status_code == 404
+    assert res.headers["content-type"].startswith("application/problem+json")
+    assert res.headers["x-request-id"] == "req-123"
+    assert res.json() == {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "detail": f"Task {missing} not found",
+        "instance": f"/api/v1/tasks/{missing}",
+        "requestId": "req-123",
+    }
+
+    invalid = await client.post("/api/v1/tasks", json={"title": ""})
+    assert invalid.status_code == 400
+    assert any(e.startswith("title:") for e in invalid.json()["errors"])
+    assert invalid.headers["x-request-id"]  # generated when not sent
 
 
 async def test_health_and_openapi(client: AsyncClient) -> None:
