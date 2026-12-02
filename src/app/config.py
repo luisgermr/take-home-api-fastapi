@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -10,6 +12,8 @@ class Settings(BaseSettings):
     database_url: str  # e.g. postgresql+asyncpg://app:app@localhost:5432/app
     cors_origin: str = "http://localhost:4200"
     app_version: str = "dev"
+    log_level: str = "info"
+    log_format: Literal["json", "console"] = "json"
 
     @field_validator("database_url")
     @classmethod
