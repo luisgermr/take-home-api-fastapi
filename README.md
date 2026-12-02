@@ -26,11 +26,24 @@ cp .env.example .env
 docker compose up -d db           # PostgreSQL only
 uv sync
 uv run alembic upgrade head
+uv run python -m app.seed          # optional demo data
 uv run uvicorn app.main:create_app --factory --reload   # http://localhost:8000/docs
 ```
 
 Everything in Docker: `docker compose up --build` (API on :8000, migrations applied on start).
 Wipe the DB: `docker compose down -v`.
+
+## Database: migrations and seeds
+
+| Task               | Command                                                            |
+| ------------------ | ------------------------------------------------------------------ |
+| Apply migrations   | `uv run alembic upgrade head` (the container runs it on start)     |
+| Create a migration | `uv run alembic revision --autogenerate -m "name"`                 |
+| Revert the last one| `uv run alembic downgrade -1`                                      |
+| Seed demo data     | `uv run python -m app.seed` (container: `docker compose exec api python -m app.seed`) |
+
+Seeds are idempotent (only an empty table is seeded) and go through the `CreateTask` use case,
+so demo rows obey the same domain rules as real ones.
 
 ## API
 
