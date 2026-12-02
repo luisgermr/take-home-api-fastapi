@@ -9,8 +9,16 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ['*'] }
     commit-message: { prefix: ci }
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
+    # Base images stay on the chosen LTS/runtime line; majors are upgraded deliberately.
+    ignore:
+      - dependency-name: python
+        update-types: [version-update:semver-major]
+    groups:
+      docker: { patterns: ['*'] }
     commit-message: { prefix: build }
