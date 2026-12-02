@@ -26,6 +26,15 @@ jobs:
         with:
           file: coverage.lcov
 
+  commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: wagoid/commitlint-github-action@v6
+
   docker:
     runs-on: ubuntu-latest
     steps:
